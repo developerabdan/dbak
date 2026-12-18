@@ -204,6 +204,12 @@ func TestParse(t *testing.T) {
 			t.Fatalf("got %+v %v for %q", got, ok, name)
 		}
 	}
+	if got, ok := Parse("survey-akademik", "survey-akademik_20261015T190000Z.dump"); !ok || !got.Time.Equal(at("2026-10-15T19:00:00Z")) {
+		t.Fatalf("got %+v %v for a database name with a hyphen", got, ok)
+	}
+	if _, ok := Parse("survey", "survey-akademik_20261015T190000Z.dump"); ok {
+		t.Fatal("got a match for a different database")
+	}
 	bad := []string{
 		"app_prod_20261015T190000Z.dump.bak",
 		"app_prod_20261015T190000Z.age",

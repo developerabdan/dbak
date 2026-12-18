@@ -122,7 +122,8 @@ func TestParseRejectsBadValues(t *testing.T) {
 		{"port out of range", "port: 5432", "port: 70000", "sources[0].port"},
 		{"relative password file", "password_file: /etc/dbak/secrets/main_pg/db_password", "password_file: db_password", "sources[0].password_file"},
 		{"relative bin dir", "bin_dir: /usr/lib/postgresql/16/bin", "bin_dir: bin", "sources[0].bin_dir"},
-		{"bad database name", "- app_audit", "- app-audit", "sources[0].databases[1]"},
+		{"bad database name", "- app_audit", "- app.audit", "sources[0].databases[1]"},
+		{"database name starts with a hyphen", "- app_audit", "- -app_audit", "sources[0].databases[1]"},
 		{"duplicate database", "- app_audit", "- app_prod", "sources[0].databases[1]"},
 		{"negative source retention", "daily: 14", "daily: -1", "sources[1].retention.daily"},
 		{"zero source retention", "daily: 14", "daily: 0", "sources[1].retention"},
@@ -153,6 +154,38 @@ func TestParseRejectsBadValues(t *testing.T) {
 				}
 			}
 			t.Fatalf("no problem for field %s in %v", c.field, verr)
+		})
+	}
+}
+
+func TestParseAcceptsDatabaseNameWithHyphen(t *testing.T) {
+	data := strings.Replace(string(loadValid(t)), "- app_audit", "- survey-akademik", 1)
+	cfg, err := Parse([]byte(data))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.Sources[0].Databases[1] != "survey-akademik" {
+		t.Fatalf("got %v, want survey-akademik in the list", cfg.Sources[0].Databases)
+	}
+}
+
+func TestValidDatabaseName(t *testing.T) {
+	cases := map[string]bool{
+		"app_prod":        true,
+		"survey-akademik": true,
+		"a-b-c_1":         true,
+		"-app":            false,
+		"app.prod":        false,
+		"app prod":        false,
+		"a`b":             false,
+		"a\"b":            false,
+		"":                false,
+	}
+	for name, want := range cases {
+		t.Run(name, func(t *testing.T) {
+			if got := ValidDatabaseName(name); got != want {
+				t.Fatalf("got %v, want %v", got, want)
+			}
 		})
 	}
 }

@@ -15,6 +15,10 @@ import (
 
 var namePattern = regexp.MustCompile(`^[A-Za-z0-9_]+$`)
 
+var databasePattern = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_-]*$`)
+
+const DatabaseNameRule = "Use only letters, digits, underscores, and hyphens. Do not start the name with a hyphen."
+
 var postgresSSLModes = []string{"disable", "allow", "prefer", "require", "verify-ca", "verify-full"}
 
 var mysqlSSLModes = []string{"disabled", "preferred", "required", "verify_ca", "verify_identity"}
@@ -25,6 +29,10 @@ var weekdays = []string{"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"}
 
 func ValidName(name string) bool {
 	return namePattern.MatchString(name)
+}
+
+func ValidDatabaseName(name string) bool {
+	return databasePattern.MatchString(name)
 }
 
 type Problem struct {
@@ -116,8 +124,8 @@ func (v *validator) source(prefix string, s Source) {
 	seen := map[string]bool{}
 	for i, db := range s.Databases {
 		field := fmt.Sprintf("%s.databases[%d]", prefix, i)
-		if !ValidName(db) {
-			v.add(field, "The name %q is not valid. Use only letters, digits, and underscores.", db)
+		if !ValidDatabaseName(db) {
+			v.add(field, "The name %q is not valid. %s", db, DatabaseNameRule)
 		}
 		if seen[db] {
 			v.add(field, "The database %q is in the list two times. Remove one.", db)

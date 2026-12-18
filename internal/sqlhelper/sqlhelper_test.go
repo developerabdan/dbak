@@ -38,8 +38,8 @@ func TestRenderPostgres13(t *testing.T) {
 	connect := script.Steps[0].SQL
 	for _, want := range []string{
 		"CREATE ROLE backup_ro WITH LOGIN PASSWORD",
-		"GRANT CONNECT ON DATABASE app_prod TO backup_ro;\n",
-		"GRANT CONNECT ON DATABASE app_audit TO backup_ro;\n",
+		"GRANT CONNECT ON DATABASE \"app_prod\" TO backup_ro;\n",
+		"GRANT CONNECT ON DATABASE \"app_audit\" TO backup_ro;\n",
 	} {
 		if !strings.Contains(connect, want) {
 			t.Fatalf("%q is missing in %q", want, connect)
@@ -114,18 +114,37 @@ func TestWildcardHostGivesWarning(t *testing.T) {
 	}
 }
 
+func TestRenderQuotesDatabaseNameWithHyphen(t *testing.T) {
+	pg, err := Render(Request{Variant: Postgres13, User: "backup_ro", Password: testPassword,
+		Databases: []string{"survey-akademik"}, Schemas: []string{"public"}, OwnerRole: "postgres"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "GRANT CONNECT ON DATABASE \"survey-akademik\" TO backup_ro;\n"; !strings.Contains(pg.Steps[0].SQL, want) {
+		t.Fatalf("%q is missing in %q", want, pg.Steps[0].SQL)
+	}
+	my, err := Render(Request{Variant: MySQL8020, User: "backup_ro", Password: testPassword, Host: "10.0.0.5", Databases: []string{"survey-akademik"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "ON `survey-akademik`.* TO"; !strings.Contains(my.Steps[0].SQL, want) {
+		t.Fatalf("%q is missing in %q", want, my.Steps[0].SQL)
+	}
+}
+
 func TestRenderRejectsBadInput(t *testing.T) {
 	base := Request{Variant: MySQL8020, User: "backup_ro", Password: testPassword, Host: "10.0.0.5", Databases: []string{"app_prod"}}
 	cases := map[string]func(r *Request){
-		"user with a quote":      func(r *Request) { r.User = "x'; DROP USER root; --" },
-		"database with a dash":   func(r *Request) { r.Databases = []string{"app-prod"} },
-		"database with backtick": func(r *Request) { r.Databases = []string{"a`b"} },
-		"empty database list":    func(r *Request) { r.Databases = nil },
-		"host with a quote":      func(r *Request) { r.Host = "10.0.0.5'" },
-		"password with a quote":  func(r *Request) { r.Password = "a'b" },
-		"postgres 13 bad schema": func(r *Request) { r.Variant = Postgres13; r.OwnerRole = "postgres"; r.Schemas = []string{"pub lic"} },
-		"postgres 13 bad owner":  func(r *Request) { r.Variant = Postgres13; r.OwnerRole = "a;b"; r.Schemas = []string{"public"} },
-		"unknown variant":        func(r *Request) { r.Variant = Variant{} },
+		"user with a quote":              func(r *Request) { r.User = "x'; DROP USER root; --" },
+		"database with a dot":            func(r *Request) { r.Databases = []string{"app.prod"} },
+		"database with a leading hyphen": func(r *Request) { r.Databases = []string{"-app"} },
+		"database with backtick":         func(r *Request) { r.Databases = []string{"a`b"} },
+		"empty database list":            func(r *Request) { r.Databases = nil },
+		"host with a quote":              func(r *Request) { r.Host = "10.0.0.5'" },
+		"password with a quote":          func(r *Request) { r.Password = "a'b" },
+		"postgres 13 bad schema":         func(r *Request) { r.Variant = Postgres13; r.OwnerRole = "postgres"; r.Schemas = []string{"pub lic"} },
+		"postgres 13 bad owner":          func(r *Request) { r.Variant = Postgres13; r.OwnerRole = "a;b"; r.Schemas = []string{"public"} },
+		"unknown variant":                func(r *Request) { r.Variant = Variant{} },
 	}
 	for name, change := range cases {
 		t.Run(name, func(t *testing.T) {

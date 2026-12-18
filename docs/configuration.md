@@ -62,6 +62,7 @@ encryption:
 | Field | Values |
 |---|---|
 | `sources[].name` | Letters, digits, and underscores. Each source has a different name. dbak uses the name in the remote directory. |
+| `sources[].databases` | Letters, digits, underscores, and hyphens. A name cannot start with a hyphen. Each name is different in one source. |
 | `sources[].engine` | `postgres` or `mysql`. Use `mysql` also for MariaDB. |
 | `sources[].bin_dir` | Optional. The directory of `pg_dump` or `mysqldump` for this source. If it is empty, dbak uses `PATH`. |
 | `sources[].retention` | Optional. The retention for this source. If it is empty, the source uses the global `retention`. |

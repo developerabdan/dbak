@@ -298,9 +298,9 @@ func (s *session) chooseDatabases(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	invalid := slices.DeleteFunc(slices.Clone(chosen), config.ValidName)
+	invalid := slices.DeleteFunc(slices.Clone(chosen), config.ValidDatabaseName)
 	if len(invalid) > 0 {
-		return fmt.Errorf("dbak cannot make a backup of a database with the name %q. Use only databases with letters, digits, and underscores in the name", invalid[0])
+		return fmt.Errorf("dbak cannot make a backup of a database with the name %q. %s", invalid[0], config.DatabaseNameRule)
 	}
 	s.src().Databases = chosen
 	return nil

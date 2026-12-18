@@ -109,8 +109,8 @@ func (r Request) Validate() error {
 		problems = append(problems, "the database list is empty. Type one or more database names")
 	}
 	for _, db := range r.Databases {
-		if !config.ValidName(db) {
-			problems = append(problems, fmt.Sprintf("the database name %q is not valid. Use only letters, digits, and underscores", db))
+		if !config.ValidDatabaseName(db) {
+			problems = append(problems, fmt.Sprintf("the database name %q is not valid. %s", db, config.DatabaseNameRule))
 		}
 	}
 	switch r.Variant.Engine {

@@ -75,7 +75,7 @@ func askHelperRequest(ui UI, engineName, defaultHost string) (sqlhelper.Request,
 	if err != nil {
 		return req, err
 	}
-	databases, err := ui.Input("Database names", "Type one or more database names. Put a comma between the names.", "", validNameList)
+	databases, err := ui.Input("Database names", "Type one or more database names. Put a comma between the names.", "", validDatabaseList)
 	if err != nil {
 		return req, err
 	}
@@ -136,6 +136,19 @@ func validNameList(value string) error {
 	for _, name := range names {
 		if !config.ValidName(name) {
 			return fmt.Errorf("the name %q is not valid. Use only letters, digits, and underscores", name)
+		}
+	}
+	return nil
+}
+
+func validDatabaseList(value string) error {
+	names := sqlhelper.SplitList(value)
+	if len(names) == 0 {
+		return errors.New("type one or more names")
+	}
+	for _, name := range names {
+		if !config.ValidDatabaseName(name) {
+			return fmt.Errorf("the name %q is not valid. %s", name, config.DatabaseNameRule)
 		}
 	}
 	return nil
